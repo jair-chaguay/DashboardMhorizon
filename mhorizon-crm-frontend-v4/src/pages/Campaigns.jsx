@@ -26,8 +26,8 @@ const TIPOS = [
 const TIPO_LABEL = { ia: 'Secuencia IA', manual: 'Difusión' };
 
 const ORDENES = [
-  ['lastDate:desc', 'Más recientes primero'],
-  ['lastDate:asc', 'Más antiguas primero'],
+  ['sentDate:desc', 'Más recientes primero'],
+  ['sentDate:asc', 'Más antiguas primero'],
   ['openRate:desc', 'Mayor apertura'],
   ['clickRate:desc', 'Mayores clics'],
   ['sent:desc', 'Más destinatarios'],
@@ -45,7 +45,7 @@ const COMPARE_ROWS = [
 
 const COLUMNS = [
   { key: 'name', label: 'Campaña' },
-  { key: 'lastDate', label: 'Enviada' },
+  { key: 'sentDate', label: 'Enviada' },
   { key: 'sent', label: 'Destinatarios' },
   { key: 'openRate', label: 'Apertura' },
   { key: 'clickRate', label: 'Clics' },
@@ -54,7 +54,7 @@ const COLUMNS = [
 
 const sortValue = (camp, key) => {
   if (key === 'name') return camp.displayName.toLowerCase();
-  if (key === 'lastDate') return camp.lastDate?.getTime() || 0;
+  if (key === 'sentDate') return camp.sentDate?.getTime() || 0;
   return Number(camp[key]) || 0;
 };
 
@@ -63,7 +63,7 @@ export default function Campaigns() {
   const { loading, error, fetchData, campaignsSummary: rawSummary, saveCampaignAlias, deleteCampaigns } = useDashboardMetrics();
   const [deleting, setDeleting] = useState(false);
   const [search, setSearch] = useState('');
-  const [sort, setSort] = useState({ key: 'lastDate', dir: 'desc' });
+  const [sort, setSort] = useState({ key: 'sentDate', dir: 'desc' });
   const [currentPage, setCurrentPage] = useState(1);
   const [selected, setSelected] = useState([]);
   const [compareOpen, setCompareOpen] = useState(false);
@@ -150,15 +150,15 @@ export default function Campaigns() {
   const columns = COLUMNS.filter(col => !col.delivery || hasDelivery);
 
   const exportCsv = () => downloadCsv(`campanas-${toDayKey(new Date())}.csv`, [
-    ['Campaña', 'Nombre provisional', 'Origen', 'Asunto', 'Último movimiento', 'Destinatarios', 'Entregados', 'Apertura (%)', 'Clics (%)', 'CTOR (%)', 'Rebotes duros', 'Rebotes suaves', 'Desuscritos', 'Spam', 'Respondieron'],
-    ...rows.map(c => [c.name, c.alias, c.tipo ? TIPO_LABEL[c.tipo] : '', c.subject, c.dateStr, c.sent, c.delivered, c.openRate, c.clickRate, c.ctor, c.hardBounces, c.softBounces, c.unsubscribed, c.spam, c.replies]),
+    ['Campaña', 'Nombre provisional', 'Origen', 'Asunto', 'Enviada', 'Último movimiento', 'Destinatarios', 'Entregados', 'Apertura (%)', 'Clics (%)', 'CTOR (%)', 'Rebotes duros', 'Rebotes suaves', 'Desuscritos', 'Spam', 'Respondieron'],
+    ...rows.map(c => [c.name, c.alias, c.tipo ? TIPO_LABEL[c.tipo] : '', c.subject, c.sentDateStr, c.dateStr, c.sent, c.delivered, c.openRate, c.clickRate, c.ctor, c.hardBounces, c.softBounces, c.unsubscribed, c.spam, c.replies]),
   ]);
 
   const openReport = (name) => navigate(`/campanas/${encodeURIComponent(name)}`);
 
   // Tendencia: apertura y clics de cada campaña en el orden en que se enviaron
   const trend = useMemo(() => [...campaignsSummary]
-    .sort((a, b) => (a.lastDate?.getTime() || 0) - (b.lastDate?.getTime() || 0))
+    .sort((a, b) => (a.sentDate?.getTime() || 0) - (b.sentDate?.getTime() || 0))
     .map(c => ({ name: c.displayName, apertura: Number(c.openRate), clics: Number(c.clickRate) })), [campaignsSummary]);
 
   return (
@@ -272,7 +272,7 @@ export default function Campaigns() {
                     <span className="block max-w-72 truncate text-xs text-slate-500" title={camp.asunto}>Asunto: {camp.asunto}</span>
                   </td>
                   <td className="py-3 px-5 whitespace-nowrap">
-                    <span className="text-slate-700">{camp.dateStr}</span>
+                    <span className="text-slate-700" title={`Último movimiento: ${camp.dateStr}`}>{camp.sentDateStr}</span>
                   </td>
                   <td className="py-3 px-5 tabular-nums text-slate-700">{camp.sent}</td>
                   <td className="py-3 px-5">
@@ -325,7 +325,7 @@ export default function Campaigns() {
             <thead>
               <tr className="text-left">
                 <th className="pb-3 pr-4 w-32" />
-                {compared.map(c => <th key={c.name} className="pb-3 px-3 font-semibold text-slate-900 align-bottom">{c.displayName}<span className="block text-xs font-normal text-slate-500">{c.dateStr}</span></th>)}
+                {compared.map(c => <th key={c.name} className="pb-3 px-3 font-semibold text-slate-900 align-bottom">{c.displayName}<span className="block text-xs font-normal text-slate-500">{c.sentDateStr}</span></th>)}
               </tr>
             </thead>
             <tbody>

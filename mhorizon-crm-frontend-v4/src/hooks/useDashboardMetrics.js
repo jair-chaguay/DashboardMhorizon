@@ -269,11 +269,13 @@ export const useDashboardMetrics = (initialCampaign = '', initialPeriod = 'Todos
     data.emailLogs.forEach(log => {
       const campName = campaignName(log);
       if (!summary[campName]) {
-        summary[campName] = { name: campName, subject: '', sent: 0, opens: 0, clicks: 0, lastDate: null, uniqueOpens: new Set(), uniqueClicks: new Set(), recipients: new Set(), logs: [] };
+        summary[campName] = { name: campName, subject: '', sent: 0, opens: 0, clicks: 0, lastDate: null, sentDate: null, uniqueOpens: new Set(), uniqueClicks: new Set(), recipients: new Set(), logs: [] };
       }
       const camp = summary[campName];
       const logDate = parseDate(log.created_at);
       if (logDate && (!camp.lastDate || logDate > camp.lastDate)) camp.lastDate = logDate;
+      // Fecha de envío: el último "sent". Las aperturas y clics posteriores no la mueven
+      if (log.event_type === 'sent' && logDate && (!camp.sentDate || logDate > camp.sentDate)) camp.sentDate = logDate;
       camp.logs.push(log);
       if (log.event_type === 'sent') { camp.sent++; camp.recipients.add(log.email); if (!camp.subject && log.subject) camp.subject = log.subject; }
       if (log.event_type === 'open') { camp.opens++; camp.uniqueOpens.add(log.email); }
@@ -286,15 +288,17 @@ export const useDashboardMetrics = (initialCampaign = '', initialPeriod = 'Todos
       const openRate = delivered > 0 ? ((camp.uniqueOpens.size / delivered) * 100).toFixed(1) : 0;
       const clickRate = delivered > 0 ? ((camp.uniqueClicks.size / delivered) * 100).toFixed(1) : 0;
       const ctor = camp.uniqueOpens.size > 0 ? ((camp.uniqueClicks.size / camp.uniqueOpens.size) * 100).toFixed(1) : 0;
+      const sentDate = camp.sentDate || camp.lastDate;
       return {
         ...camp, subject: data.campaignSubjects[camp.name] || camp.subject, alias: data.campaignAliases[camp.name] || '', openRate,
         tipo: data.campaignTypes ? (data.campaignTypes[camp.name] ? 'manual' : 'ia') : null, formato: data.campaignTypes?.[camp.name] || null, clickRate, ctor, dateStr: formatDateTime(camp.lastDate),
+        sentDate, sentDateStr: formatDateTime(sentDate),
         delivered, bounces: d.bounces, hardBounces: d.hard.size + d.unknown.size, softBounces: d.soft.size, hasBounceTypes: d.hasBounceTypes,
         unsubscribed: d.unsub.size, spam: d.spam.size,
         openCount: camp.uniqueOpens.size, clickCount: camp.uniqueClicks.size,
         replies: [...camp.recipients].filter(e => isReplied(leadByEmail.get(e)?.status)).length,
       };
-    }).sort((a, b) => (b.lastDate?.getTime() || 0) - (a.lastDate?.getTime() || 0));
+    }).sort((a, b) => (b.sentDate?.getTime() || 0) - (a.sentDate?.getTime() || 0));
   }, [data.emailLogs, data.leads, data.campaignAliases, data.campaignTypes, data.campaignSubjects]);
 
   // Nombre provisional de una campaña (vacío lo quita). campaign_name no cambia

@@ -171,7 +171,7 @@ function Report({ nombre }) {
       <Link to="/campanas" className="mb-3 inline-flex items-center gap-1.5 text-[13px] font-medium text-slate-500 hover:text-slate-900">
         <ArrowLeft size={15} /> Campañas
       </Link>
-      <PageHeader description={campaign ? `${campaign.subject ? `Asunto: «${campaign.subject}» · ` : ''}Último movimiento: ${campaign.dateStr}` : 'Cargando...'}
+      <PageHeader description={campaign ? `${campaign.subject ? `Asunto: «${campaign.subject}» · ` : ''}Enviada: ${campaign.sentDateStr} · Último movimiento: ${campaign.dateStr}` : 'Cargando...'}
         actions={<>
           <button onClick={fetchData} disabled={loading} title="Actualizar datos" aria-label="Actualizar datos" className={ui.iconBtn}>
             <RefreshCw size={16} className={loading ? 'animate-spin' : ''} />

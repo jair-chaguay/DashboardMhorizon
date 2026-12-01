@@ -1,3 +1,4 @@
+/* eslint-disable no-unused-vars */
 import { useState, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { PlayCircle, CheckCircle2, AlertCircle, Loader2, Clock } from 'lucide-react';
@@ -8,6 +9,7 @@ import { useLeads } from '../hooks/useLeads';
 import { COLORS } from '../utils/theme';
 import { confirmAction } from '../utils/notify';
 import { formatHora } from '../utils/dates';
+import IniciarFase1 from '../components/IniciarFase1'
 
 const FASES = [1, 2, 3, 4, 5];
 const ULTIMA_KEY = 'mhorizon:ultima-ejecucion-ia';
@@ -92,13 +94,7 @@ export default function AiCampaign() {
             </p>
 
             <div className="mt-5 flex flex-wrap items-center gap-4">
-              <button
-                onClick={handleLaunch}
-                disabled={isLaunching}
-                className="h-10 px-5 bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold rounded-lg flex items-center gap-2 transition-colors disabled:opacity-70 disabled:cursor-not-allowed cursor-pointer"
-              >
-                {isLaunching ? <><Loader2 size={18} className="animate-spin" /> Conectando con IA...</> : <><PlayCircle size={19} /> Ejecutar lote de hoy</>}
-              </button>
+              <IniciarFase1 />
               <p className="inline-flex items-center gap-1.5 text-[13px] text-slate-500">
                 <Clock size={13} />
                 {ultima ? `Última ejecución desde este navegador: ${describir(ultima)}` : 'Aún no la has ejecutado desde este navegador'}
