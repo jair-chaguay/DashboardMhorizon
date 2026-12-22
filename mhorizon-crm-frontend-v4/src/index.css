@@ -65,6 +65,44 @@ body {
   height: 18rem;
 }
 
+/* Crear botón en la barra del editor: lleva su nombre, no solo un ícono */
+.editor-body .ql-toolbar.ql-snow button.ql-boton {
+  width: auto;
+  padding: 0 8px;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  background: #fff;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 20px;
+}
+
+/* Botón del correo dentro del editor, con las mismas medidas con las que se envía */
+.editor-body .mh-boton {
+  margin: 10px 0 14px;
+  line-height: 0;
+}
+.editor-body .mh-boton[data-posicion='centro'] {
+  text-align: center;
+}
+.editor-body .mh-boton > span {
+  display: inline-block;
+  max-width: 100%;
+  padding: 14px 26px;
+  border-radius: 6px;
+  color: #fff;
+  font: bold 15px/18px Arial, Helvetica, sans-serif;
+  text-align: center;
+  text-transform: uppercase;
+}
+.editor-body .ql-editor .mh-boton > span {
+  cursor: pointer;
+}
+.editor-body .ql-editor .mh-boton > span:hover {
+  outline: 2px solid #94a3b8;
+  outline-offset: 2px;
+}
+
 /* Respuesta al pulsar un botón */
 button:not(:disabled):active {
   scale: 0.97;
