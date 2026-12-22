@@ -27,9 +27,19 @@ import {
   renderCorreo, revisarBloques, textoBloques, bloquesValidos, estilosValidos, correoNuevo, sinImagenesIncrustadas,
 } from '../utils/emailBlocks';
 import { bloquesDesdeHtml } from '../utils/emailParse';
+import { INVITACION_PRUEBA } from '../utils/invitacionPrueba';
+
+// Al pegar un recuadro (tabla de una sola columna), Quill convierte cada párrafo de adentro en una celda y salen en fila.
+// Se pega como texto normal; las tablas con dos o más columnas se quedan como tablas
+const pegarRecuadro = (nodo, delta) => {
+  if (nodo.querySelector('tr > :nth-child(2)')) return delta;
+  delta.ops.forEach((op) => { if (op.attributes) delete op.attributes.table; });
+  return delta;
+};
 
 // Fuera del componente: si se recrea en cada render, Quill reinicia la barra y pierde el foco
 const modulosQuill = {
+  clipboard: { matchers: [['table', pegarRecuadro]] },
   toolbar: [
     [{ 'header': [1, 2, 3, false] }],
     ['bold', 'italic', 'underline', 'strike'],
@@ -70,6 +80,12 @@ const PLANTILLAS_BASE = [
 
 // Quill deja "<p><br></p>" cuando el editor está vacío
 const isEmptyBody = (html) => !/<img/i.test(html) && html.replace(/<[^>]*>/g, '').replace(/&nbsp;/g, ' ').trim() === '';
+// Quill exporta todos los espacios como &nbsp; y así Outlook no puede bajar de línea: el correo sale en renglones larguísimos.
+// Se devuelven a espacios normales; en varios seguidos solo el último, para respetar la separación que alguien haya escrito
+const conEspaciosNormales = (html) => html.replace(/(?:&nbsp;)+/g, (m) => `${m.slice(6)} `);
+// Quill quita el estilo de las imágenes pegadas: sin esto, un banner ancho se sale de la pantalla del celular
+const conImagenesAjustadas = (html) => html.replace(/<img (?![^>]*\sstyle=)/gi, '<img style="max-width:100%;height:auto" ');
+const htmlPersonal = (html) => conImagenesAjustadas(conEspaciosNormales(html));
 // Se separan párrafos, listas y saltos de línea con un espacio para que el texto no quede pegado
 const htmlToText = (html) => new DOMParser().parseFromString(html.replace(/<\/(p|li|h[1-6]|div)>|<br\s*\/?>/gi, ' $&'), 'text/html').body.textContent || '';
 
@@ -142,8 +158,11 @@ const Selector = ({ opciones, valor, onChange }) => (
     ))}
   </div>
 );
-// En campaña no hay plantillas armadas: se parte del pie de página y el contenido lo pone cada quien
-const DISENO_NUEVO = [{ id: 'nuevo', nombre: 'Empezar de cero (solo el pie)', asunto: '', bloques: correoNuevo }];
+// En campaña se parte del pie de página (el contenido lo pone cada quien) o de la invitación a la Membresía Tributaria
+const DISENOS_BASE = [
+  { id: 'nuevo', nombre: 'Empezar de cero (solo el pie)', asunto: '', bloques: correoNuevo },
+  INVITACION_PRUEBA,
+];
 const VISTAS = [['editar', PencilLine, 'Editar'], ['previa', Eye, 'Vista previa']];
 const DISPOSITIVOS = [['escritorio', Monitor, 'Escritorio'], ['movil', Smartphone, 'Móvil']];
 
@@ -252,7 +271,7 @@ export default function ManualBroadcast() {
 
   const esCampana = formato === 'campana';
   // Lo que se envía: el HTML del editor o el correo armado con los bloques
-  const htmlCorreo = useMemo(() => (esCampana ? renderCorreo(bloques, { estilos }) : cuerpo), [esCampana, bloques, estilos, cuerpo]);
+  const htmlCorreo = useMemo(() => (esCampana ? renderCorreo(bloques, { estilos }) : htmlPersonal(cuerpo)), [esCampana, bloques, estilos, cuerpo]);
   const cuerpoVacio = esCampana ? bloques.length === 0 : isEmptyBody(cuerpo);
   const textoCuerpo = useMemo(() => (esCampana ? textoBloques(bloques) : htmlToText(cuerpo)), [esCampana, bloques, cuerpo]);
   const snippet = textoCuerpo.replace(/\s+/g, ' ').trim().slice(0, 90);
@@ -489,9 +508,9 @@ export default function ManualBroadcast() {
 
   const previewDoc = esCampana
     ? `<!doctype html><meta charset="utf-8"><style>body{margin:0}</style>${htmlCorreo}`
-    : `<!doctype html><meta charset="utf-8"><style>body{margin:0;padding:20px;font:14px/1.6 Arial,Helvetica,sans-serif;color:#1e293b}img{max-width:100%;height:auto}a{color:#0a2c5e}h1,h2,h3{margin:0 0 .5em}p{margin:0 0 1em}</style>${cuerpo}`;
+    : `<!doctype html><meta charset="utf-8"><style>body{margin:0;padding:20px;font:14px/1.6 Arial,Helvetica,sans-serif;color:#1e293b}img{max-width:100%;height:auto}a{color:#0a2c5e}h1,h2,h3{margin:0 0 .5em}p{margin:0 0 1em}</style>${htmlCorreo}`;
   const plantillasDelFormato = plantillas.filter(t => (esCampana ? Array.isArray(t.bloques) : !Array.isArray(t.bloques)));
-  const plantillasBase = esCampana ? DISENO_NUEVO : PLANTILLAS_BASE;
+  const plantillasBase = esCampana ? DISENOS_BASE : PLANTILLAS_BASE;
   const elegirFormato = (key) => {
     setFormato(key);
     setVista('editar');

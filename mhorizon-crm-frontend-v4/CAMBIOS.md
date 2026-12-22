@@ -67,3 +67,10 @@ Colores de marca MHORIZON (azul oscuro #171E27 / #0A2C5E y naranja #D4681C), esq
 ## Cuarto ajuste del 22 de octubre
 - **Logo de MHORIZON** (archivo adjunto por Richard, en `src/assets/mhorizon-logo.svg`) reemplaza el icono con la M y el texto "MHORIZON / CRM interno" en el menú lateral.
 - Abajo del menú queda solo el nombre de quien ingresó, sin la letra en círculo ni "Personal autorizado".
+
+## Ajustes del 22 de diciembre
+- **Correo personal en Outlook:** el editor exportaba todos los espacios como `&nbsp;` y Outlook dejaba cada párrafo en un solo renglón, con barra horizontal. Ahora se envían espacios normales, y la vista previa muestra exactamente lo que se envía.
+- **Pegar un recuadro en Correo personal:** el editor lo convertía en una tabla con cada párrafo en una columna. Ahora entra como párrafos normales; las tablas de dos o más columnas siguen igual.
+- **Imágenes en Correo personal:** se ajustan al ancho del celular en lugar de salirse de la pantalla.
+- **Nuevo diseño base "Invitación a la prueba de 30 días"** (Difusión manual > Campaña con diseño > Diseños): carta de Milton Montecé con su banner, botón a Consulta tributaria y enlace de baja. Se puede editar antes de enviar.
+- **Botones con texto largo:** en el celular pasan a dos líneas en lugar de salirse de la pantalla.

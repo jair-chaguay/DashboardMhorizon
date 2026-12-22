@@ -43,9 +43,11 @@ const boton = (texto, url, color = C.orange) => {
   const ancho = Math.ceil(String(texto).length * 10.5 + 56);
   const vml = `<v:roundrect xmlns:v="urn:schemas-microsoft-com:vml" xmlns:w="urn:schemas-microsoft-com:office:word" href="${href}" style="height:${ALTO_BOTON}px;v-text-anchor:middle;width:${ancho}px" arcsize="13%" stroke="f" fillcolor="${color}">`
     + `<w:anchorlock/><center style="color:#ffffff;font-family:${FONT};font-size:15px;font-weight:bold;white-space:nowrap">${mayus}</center></v:roundrect>`;
+  // Un texto largo no cabe en una línea en el celular: ahí pasa a dos (en computadora sigue en una)
+  const largo = String(texto).length > 24;
   const html = `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="border-collapse:separate;margin:0 auto"><tr>`
     + `<td align="center" bgcolor="${color}" style="background:${color};border-radius:6px">`
-    + `<a href="${href}" target="_blank" style="display:inline-block;padding:14px 26px;${fuente(15, 1.2, 'font-weight:bold;')}color:#ffffff;text-decoration:none;text-transform:uppercase;white-space:nowrap;border-radius:6px">${esc(texto)}</a>`
+    + `<a href="${href}" target="_blank" style="display:inline-block;padding:14px 26px;${fuente(15, 1.2, 'font-weight:bold;')}color:#ffffff;text-decoration:none;text-transform:uppercase;white-space:${largo ? 'normal' : 'nowrap'};border-radius:6px">${esc(texto)}</a>`
     + '</td></tr></table>';
   return mso(vml) + `<!--[if !mso]><!-->${html}<!--<![endif]-->`;
 };
