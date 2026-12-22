@@ -19,6 +19,7 @@ import { estadoLabel, faseLabel, isReplied, statusDot } from '../utils/status';
 import { confirmAction, notifyError, notifySuccess } from '../utils/notify';
 import { DELIVERED_FLAG, deliveryFlag, summarizeDeliverability } from '../utils/deliverability';
 import Select from '../components/Select';
+import TagDeleteModal from '../components/TagDeleteModal';
 
 const PAGE_SIZE = 25;
 const FASES = [1, 2, 3, 4, 5];
@@ -106,6 +107,13 @@ export default function Audience() {
     leads.forEach(l => { if (elegidos.has(l.email)) parseTags(l.etiquetas).forEach(t => conteo.set(t, (conteo.get(t) || 0) + 1)); });
     return [...conteo.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
   }, [leads, modalQuitar.emails]);
+
+  // Eliminar etiquetas de toda la base
+  const [showEliminarEtiquetas, setShowEliminarEtiquetas] = useState(false);
+  const handleEtiquetasEliminadas = async (eliminadas) => {
+    if (eliminadas.includes(filtroEtiqueta)) { setFiltroEtiqueta('Todas'); setCurrentPage(1); }
+    await fetchLeads();
+  };
 
   const faseCounts = useMemo(() => {
     const counts = Object.fromEntries(FASES.map(f => [f, 0]));
@@ -344,9 +352,14 @@ export default function Audience() {
   return (
     <div className="space-y-5">
       <PageHeader description="Tus prospectos con su fase, estado, actividad y etiquetas."
-        actions={<button type="button" onClick={() => setShowUpload(v => !v)} aria-expanded={showUpload || leads.length === 0} className={ui.btn}>
-          <UploadCloud size={16} /> Agregar prospectos
-        </button>}>
+        actions={<>
+          {etiquetasUnicas.length > 0 && (
+            <button type="button" onClick={() => setShowEliminarEtiquetas(true)} className={ui.btn}><Tags size={16} /> Eliminar etiquetas</button>
+          )}
+          <button type="button" onClick={() => setShowUpload(v => !v)} aria-expanded={showUpload || leads.length === 0} className={ui.btn}>
+            <UploadCloud size={16} /> Agregar prospectos
+          </button>
+        </>}>
         Base de datos
       </PageHeader>
 
@@ -589,6 +602,8 @@ export default function Audience() {
         flag={openLead ? deliveryFlag(openLead.email, delivery) : null} onSaveContact={handleGuardarContacto}
         onAddTag={(email) => setModalTag({ isOpen: true, emails: [email] })} onRemoveTag={handleQuitarEtiqueta}
         onDelete={async (emails) => { await handleEliminar(emails); }} />
+
+      {showEliminarEtiquetas && <TagDeleteModal leads={leads} onClose={() => setShowEliminarEtiquetas(false)} onDeleted={handleEtiquetasEliminadas} />}
 
       <Modal isOpen={modalQuitar.isOpen} onClose={closeQuitarModal} className="bg-white p-6 rounded-2xl shadow-2xl w-full max-w-sm">
         <div className="flex justify-between items-center mb-4">

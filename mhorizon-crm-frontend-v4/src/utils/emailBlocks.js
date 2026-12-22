@@ -36,7 +36,7 @@ const conEnlace = (html, url) => { const href = enlaceSeguro(url); return href ?
 // (su propio formato de dibujo) con el texto centrado en una sola línea; el resto de correos recibe una celda
 // con color, esquinas redondeadas y el enlace con relleno para que se pueda pulsar todo el botón
 const ALTO_BOTON = 46;
-const boton = (texto, url, color = C.orange) => {
+const boton = (texto, url, color = C.orange, margen = '0 auto') => {
   const href = esc(enlaceSeguro(url) || '#');
   const mayus = esc(String(texto).toUpperCase());
   // Ancho para Outlook: el texto en negrita de 15 px ocupa unos 10,5 px por letra, más el relleno de los lados
@@ -45,7 +45,7 @@ const boton = (texto, url, color = C.orange) => {
     + `<w:anchorlock/><center style="color:#ffffff;font-family:${FONT};font-size:15px;font-weight:bold;white-space:nowrap">${mayus}</center></v:roundrect>`;
   // Un texto largo no cabe en una línea en el celular: ahí pasa a dos (en computadora sigue en una)
   const largo = String(texto).length > 24;
-  const html = `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="border-collapse:separate;margin:0 auto"><tr>`
+  const html = `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="border-collapse:separate;margin:${margen}"><tr>`
     + `<td align="center" bgcolor="${color}" style="background:${color};border-radius:6px">`
     + `<a href="${href}" target="_blank" style="display:inline-block;padding:14px 26px;${fuente(15, 1.2, 'font-weight:bold;')}color:#ffffff;text-decoration:none;text-transform:uppercase;white-space:${largo ? 'normal' : 'nowrap'};border-radius:6px">${esc(texto)}</a>`
     + '</td></tr></table>';
@@ -61,6 +61,9 @@ const grupo = (piezas, align = 'center', separacion = 8, vertical = 6) => {
     + mso('</td>')).join('');
   return `<div style="text-align:${align};font-size:0;line-height:0">${abre}${cuerpo}${mso('</tr></table>')}</div>`;
 };
+// Botón dentro de un correo personal: el mismo de las campañas, a la izquierda (alineado con el texto) o al centro. La clase permite reconocerlo al reutilizar el correo
+export const CLASE_BOTON_ENVIADO = 'mh-boton-enviado';
+export const botonPersonal = ({ texto, url, color, posicion }) => `<div class="${CLASE_BOTON_ENVIADO}">${fila(boton(texto, url, COLORES_BOTON[color] || C.orange, posicion === 'centro' ? '0 auto' : '0'), '2px 0 12px', posicion === 'centro' ? 'center' : 'left')}</div>`;
 const botones = (lista, color, align, separacion) => grupo((lista || []).filter(x => x.texto).map(x => boton(x.texto, x.url, color)), align, separacion);
 
 export const REDES = [['facebook', 'Facebook'], ['instagram', 'Instagram'], ['x', 'X'], ['linkedin', 'LinkedIn'], ['web', 'Sitio web']];

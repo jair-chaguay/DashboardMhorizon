@@ -22,11 +22,13 @@ import Select from '../components/Select';
 import TagSelect from '../components/TagSelect';
 import SenderManager from '../components/SenderManager';
 import ReuseCampaignModal from '../components/ReuseCampaignModal';
+import ButtonModal from '../components/ButtonModal';
 import TestEmailModal from '../components/TestEmailModal';
 import {
   renderCorreo, revisarBloques, textoBloques, bloquesValidos, estilosValidos, correoNuevo, sinImagenesIncrustadas,
 } from '../utils/emailBlocks';
-import { bloquesDesdeHtml } from '../utils/emailParse';
+import { bloquesDesdeHtml, botonesAlEditor, tieneBotonPersonal } from '../utils/emailParse';
+import { EVENTO_BOTON, botonHtml, botonPulsado, conBotones, pedirBoton, ponerBoton, quitarBoton } from '../utils/botonEditor';
 import { INVITACION_PRUEBA } from '../utils/invitacionPrueba';
 
 // Al pegar un recuadro (tabla de una sola columna), Quill convierte cada párrafo de adentro en una celda y salen en fila.
@@ -40,13 +42,17 @@ const pegarRecuadro = (nodo, delta) => {
 // Fuera del componente: si se recrea en cada render, Quill reinicia la barra y pierde el foco
 const modulosQuill = {
   clipboard: { matchers: [['table', pegarRecuadro]] },
-  toolbar: [
-    [{ 'header': [1, 2, 3, false] }],
-    ['bold', 'italic', 'underline', 'strike'],
-    [{ 'list': 'ordered' }, { 'list': 'bullet' }],
-    ['link', 'image'],
-    ['clean']
-  ],
+  toolbar: {
+    container: [
+      [{ 'header': [1, 2, 3, false] }],
+      ['bold', 'italic', 'underline', 'strike'],
+      [{ 'list': 'ordered' }, { 'list': 'bullet' }],
+      ['link', 'image'],
+      ['boton'],
+      ['clean']
+    ],
+    handlers: { boton: pedirBoton },
+  },
 };
 
 // El envío llega a los prospectos activos, también a los que no están en el flujo (fase 0).
@@ -85,7 +91,7 @@ const isEmptyBody = (html) => !/<img/i.test(html) && html.replace(/<[^>]*>/g, ''
 const conEspaciosNormales = (html) => html.replace(/(?:&nbsp;)+/g, (m) => `${m.slice(6)} `);
 // Quill quita el estilo de las imágenes pegadas: sin esto, un banner ancho se sale de la pantalla del celular
 const conImagenesAjustadas = (html) => html.replace(/<img (?![^>]*\sstyle=)/gi, '<img style="max-width:100%;height:auto" ');
-const htmlPersonal = (html) => conImagenesAjustadas(conEspaciosNormales(html));
+const htmlPersonal = (html) => conBotones(conImagenesAjustadas(conEspaciosNormales(html)));
 // Se separan párrafos, listas y saltos de línea con un espacio para que el texto no quede pegado
 const htmlToText = (html) => new DOMParser().parseFromString(html.replace(/<\/(p|li|h[1-6]|div)>|<br\s*\/?>/gi, ' $&'), 'text/html').body.textContent || '';
 
@@ -206,6 +212,10 @@ export default function ManualBroadcast() {
   const [remitentesOpen, setRemitentesOpen] = useState(false);
   const [reusarOpen, setReusarOpen] = useState(false);
   const [reusando, setReusando] = useState(null);
+  // Botón del correo personal que se está creando o cambiando: { indice, valor } (sin valor es uno nuevo)
+  const [botonAbierto, setBotonAbierto] = useState(null);
+  const editorRef = useRef(null);
+  const quillRef = useRef(null);
   const location = useLocation();
   const navigate = useNavigate();
   const { leads, tags: availableTags } = useLeads();
@@ -270,6 +280,23 @@ export default function ManualBroadcast() {
   }, [hourlyActivityData]);
 
   const esCampana = formato === 'campana';
+
+  // El editor avisa cuando se pide crear un botón (desde su barra) o se pulsa uno que ya está en el texto
+  useEffect(() => {
+    const caja = editorRef.current;
+    if (!caja) return;
+    const crear = () => setBotonAbierto({ indice: quillRef.current.getEditor().getSelection(true).index });
+    const cambiar = (e) => { const b = botonPulsado(quillRef.current.getEditor(), e.target); if (b) setBotonAbierto(b); };
+    caja.addEventListener(EVENTO_BOTON, crear);
+    caja.addEventListener('click', cambiar);
+    return () => { caja.removeEventListener(EVENTO_BOTON, crear); caja.removeEventListener('click', cambiar); };
+  }, [esCampana]);
+  const guardarBoton = (valor) => {
+    ponerBoton(quillRef.current.getEditor(), { indice: botonAbierto.indice, reemplaza: !!botonAbierto.valor }, valor);
+    setBotonAbierto(null);
+  };
+  const eliminarBoton = () => { quitarBoton(quillRef.current.getEditor(), botonAbierto.indice); setBotonAbierto(null); };
+
   // Lo que se envía: el HTML del editor o el correo armado con los bloques
   const htmlCorreo = useMemo(() => (esCampana ? renderCorreo(bloques, { estilos }) : htmlPersonal(cuerpo)), [esCampana, bloques, estilos, cuerpo]);
   const cuerpoVacio = esCampana ? bloques.length === 0 : isEmptyBody(cuerpo);
@@ -331,9 +358,9 @@ export default function ManualBroadcast() {
   const cargarDisenoEnviado = useCallback((nombre, confirmar) => api.get('/campaign/diseno', { params: { nombre } })
     .then(async ({ data }) => {
       // El correo con diseño trae sus bloques; si se envió antes de que se guardaran, se rearman desde su HTML.
-      // Un cuerpo con tablas siempre es del editor de diseño (el del correo personal no las genera)
+      // Un cuerpo con tablas es del editor de diseño, salvo que sean los botones de un correo personal
       const guardado = bloquesValidos(data.diseno?.bloques).length > 0 ? data.diseno : null;
-      const conDiseno = data.formato === 'campana' || /<table/i.test(data.cuerpo || '');
+      const conDiseno = data.formato === 'campana' || (!tieneBotonPersonal(data.cuerpo) && /<table/i.test(data.cuerpo || ''));
       const diseno = conDiseno ? guardado || bloquesDesdeHtml(data.cuerpo) : null;
       if (conDiseno && !diseno) throw new Error('No se pudo leer el diseño de esa campaña.');
       if (confirmar && !(await confirmAction(TEXTO_REUSAR))) return;
@@ -345,7 +372,7 @@ export default function ManualBroadcast() {
         setEditorAbierto(true);
       } else {
         setFormato('personal');
-        setCuerpo(data.cuerpo || '');
+        setCuerpo(botonesAlEditor(data.cuerpo || '', botonHtml));
       }
       setAsunto('');
       setNombreCampana('');
@@ -672,8 +699,8 @@ export default function ManualBroadcast() {
             </div>
 
             {!esCampana && (
-              <div className={vista === 'editar' ? 'editor-body' : 'hidden'}>
-                <ReactQuill theme="snow" value={cuerpo} onChange={setCuerpo} modules={modulosQuill} />
+              <div ref={editorRef} className={vista === 'editar' ? 'editor-body' : 'hidden'}>
+                <ReactQuill ref={quillRef} theme="snow" value={cuerpo} onChange={setCuerpo} modules={modulosQuill} />
               </div>
             )}
             {esCampana && vista === 'editar' && (
@@ -818,6 +845,7 @@ export default function ManualBroadcast() {
         <EmailDesigner bloques={bloques} estilos={estilos} onChange={guardarDiseno} onClose={cerrarEditor} />
       )}
       <SenderManager isOpen={remitentesOpen} onClose={cerrarRemitentes} remitentes={remitentes || []} onCambio={cargarRemitentes} />
+      {botonAbierto && <ButtonModal inicial={botonAbierto.valor} onGuardar={guardarBoton} onQuitar={botonAbierto.valor && eliminarBoton} onClose={() => setBotonAbierto(null)} />}
       <TestEmailModal isOpen={pruebaOpen} onClose={cerrarPrueba} asunto={asunto} onEnviar={enviarPrueba} />
       <ReuseCampaignModal isOpen={reusarOpen} onClose={cerrarReusar} cargando={reusando} onElegir={(c) => reutilizarCampana(c.nombre)} />
     </div>

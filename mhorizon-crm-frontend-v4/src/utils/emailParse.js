@@ -2,7 +2,7 @@
 // Sirve para reutilizar campañas enviadas antes de que se guardaran sus bloques: lee el HTML
 // que arma renderCorreo (una tabla por bloque dentro de la columna blanca) y reconoce cada bloque.
 // Entiende también el HTML de la primera versión del editor (antes de los ajustes para Outlook)
-import { ANCHO_CORREO, COLORES_BOTON, ENLACE_BAJA, ESTILOS_BASE, REDES, crearBloque } from './emailBlocks';
+import { ANCHO_CORREO, CLASE_BOTON_ENVIADO, COLORES_BOTON, ENLACE_BAJA, ESTILOS_BASE, REDES, crearBloque } from './emailBlocks';
 
 const MARGEN = ESTILOS_BASE.margen;
 // El navegador entrega los colores de style como rgb(...)
@@ -130,6 +130,19 @@ function bloqueDesde(tabla) {
   });
 }
 
+
+// Correo personal ya enviado: sus botones vuelven a ser botones del editor. `crear` arma el HTML con el que los reconoce el editor
+export const tieneBotonPersonal = (html) => String(html || '').includes(CLASE_BOTON_ENVIADO);
+export function botonesAlEditor(html, crear) {
+  if (!tieneBotonPersonal(html)) return html;
+  const doc = new DOMParser().parseFromString(html, 'text/html');
+  doc.querySelectorAll(`.${CLASE_BOTON_ENVIADO}`).forEach(el => {
+    const [b] = botonesDe(el);
+    if (b) el.outerHTML = crear({ ...b, color: colorDe(el), posicion: el.querySelector('td')?.getAttribute('align') === 'center' ? 'centro' : 'izquierda' });
+    else el.remove();
+  });
+  return doc.body.innerHTML;
+}
 
 // Devuelve { bloques, estilos } o null si el HTML no es un correo del editor de diseño
 export function bloquesDesdeHtml(html) {
